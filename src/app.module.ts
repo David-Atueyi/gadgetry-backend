@@ -16,16 +16,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     TypeOrmModule.forRoot({
       type: 'postgres',
-      host: config.dbHost,
-      port: Number(config.dbPort) || 5432,
-      username: config.dbUsername,
-      password: config.dbPassword,
-      database: config.dbName,
-      ssl: {
-        rejectUnauthorized: false,
-      },
+      url: process.env.DATABASE_URL,
+      ssl: process.env.DATABASE_URL?.includes('sslmode=disable')
+        ? false
+        : {
+            rejectUnauthorized: false,
+          },
       autoLoadEntities: true,
-      synchronize: true,
+      synchronize: process.env.DB_SYNC === 'true',
     }),
     ObserveModule.forRoot({
       appKey: config.appKey,

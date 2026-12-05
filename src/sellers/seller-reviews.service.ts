@@ -101,7 +101,7 @@ export class SellerReviewsService {
       .createQueryBuilder('r')
       .select('AVG(r.rating)', 'avg')
       .addSelect('COUNT(*)', 'count')
-      .where('r.sellerId = :storeId', { storeId })
+      .where('r."sellerId" = :storeId', { storeId })
       .getRawOne();
 
     const n = Number(count);

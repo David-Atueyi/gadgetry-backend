@@ -95,7 +95,7 @@ export class ReviewService {
       .createQueryBuilder('r')
       .select('AVG(r.rating)', 'avg')
       .addSelect('COUNT(*)', 'count')
-      .where('r.productId = :productId', { productId })
+      .where('r."productId" = :productId', { productId })
       .getRawOne();
 
     const n = Number(count);

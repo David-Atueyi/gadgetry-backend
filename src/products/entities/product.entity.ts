@@ -34,7 +34,7 @@ export class Product {
   @Column('decimal', { precision: 10, scale: 2, transformer: decimal })
   price: number;
 
-  @Column('json')
+  @Column('jsonb')
   imageUrls: string[];
 
   @Column({ default: 0 })
@@ -55,14 +55,14 @@ export class Product {
     );
   }
 
-  @Column('json', { nullable: true })
+  @Column('jsonb', { nullable: true })
   colors: string[];
 
   @Column({ nullable: true })
   @Index()
   brand: string;
 
-  @Column('json', { nullable: true })
+  @Column('jsonb', { nullable: true })
   specs: Record<string, string>;
 
   @Column('decimal', {

@@ -22,7 +22,7 @@ export class SellerReview {
   @ManyToOne(() => SellerApplication, { nullable: false, onDelete: 'CASCADE' })
   seller: Relation<SellerApplication>;
 
-  @Column('tinyint') 
+  @Column('smallint') 
   rating: number;
 
   @Column('text', { nullable: true }) 

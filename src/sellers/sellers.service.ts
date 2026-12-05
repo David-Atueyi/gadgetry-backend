@@ -14,8 +14,15 @@ import { FindSellersDto } from './dto/find-seller.dto.js';
 import { UpdateSellerDto } from './dto/update-seller.dto.js';
 import { SellerApplication } from './entities/seller.entity.js';
 
-const PRODUCT_TOTAL = `(SELECT COUNT(*) FROM product p WHERE p.sellerId = s.userId)`;
-const DISTANCE = `ST_Distance_Sphere(POINT(s.longitude, s.latitude), POINT(:lng, :lat)) / 1000`;
+const PRODUCT_TOTAL = `(SELECT COUNT(*) FROM product p WHERE p."sellerId" = s."userId")`;
+const DISTANCE = `CASE
+  WHEN s.latitude IS NULL OR s.longitude IS NULL THEN NULL
+  ELSE 6371 * 2 * ASIN(SQRT(LEAST(1.0,
+    POWER(SIN(RADIANS(s.latitude - :lat) / 2), 2) +
+    COS(RADIANS(:lat)) * COS(RADIANS(s.latitude)) *
+    POWER(SIN(RADIANS(s.longitude - :lng) / 2), 2)
+  )))
+END`;
 
 @Injectable()
 export class SellersService {
@@ -111,21 +118,23 @@ export class SellersService {
     if (q.search) {
       qb.andWhere(
         new Brackets((w) => {
-          w.where('s.storeName LIKE :t')
-            .orWhere('s.city LIKE :t')
-            .orWhere('s.address LIKE :t')
-            .orWhere('s.categories LIKE :t')
+          w.where('s."storeName" ILIKE :t')
+            .orWhere('s.city ILIKE :t')
+            .orWhere('s.address ILIKE :t')
+            .orWhere('s.categories ILIKE :t')
             .orWhere(
-              `EXISTS (SELECT 1 FROM product p WHERE p.sellerId = s.userId AND p.name LIKE :t)`,
+              `EXISTS (SELECT 1 FROM product p WHERE p."sellerId" = s."userId" AND p.name ILIKE :t)`,
             );
         }),
         { t: `%${q.search}%` },
       );
     }
     if (q.category)
-      qb.andWhere('FIND_IN_SET(:cat, s.categories) > 0', { cat: q.category });
+      qb.andWhere(`:cat = ANY(string_to_array(s.categories, ','))`, {
+        cat: q.category,
+      });
     if (q.city) qb.andWhere('s.city = :city', { city: q.city });
-    if (q.status) qb.andWhere('s.onlineStatus = :status', { status: q.status });
+    if (q.status) qb.andWhere('s."onlineStatus" = :status', { status: q.status });
     if (q.minRating !== undefined)
       qb.andWhere('s.rating >= :minRating', { minRating: q.minRating });
 
@@ -133,7 +142,7 @@ export class SellersService {
     if (q.location && !hasGeo) {
       qb.andWhere(
         new Brackets((w) => {
-          w.where('s.city LIKE :loc').orWhere('s.address LIKE :loc');
+          w.where('s.city ILIKE :loc').orWhere('s.address ILIKE :loc');
         }),
         { loc: `%${q.location}%` },
       );
@@ -141,7 +150,20 @@ export class SellersService {
 
     // nearby: only stores with coordinates inside the radius
     if (hasGeo && q.radiusKm) {
-      qb.andWhere(`${DISTANCE} <= :radius`, { radius: q.radiusKm });
+      const latDelta = q.radiusKm / 111.0;
+      const cosLat = Math.abs(Math.cos((q.lat! * Math.PI) / 180));
+      const lngDelta =
+        cosLat > 0.01 ? Math.min(180, q.radiusKm / (111.0 * cosLat)) : 180;
+      qb.andWhere('s.latitude IS NOT NULL AND s.longitude IS NOT NULL')
+        .andWhere('s.latitude BETWEEN :minLat AND :maxLat', {
+          minLat: q.lat! - latDelta,
+          maxLat: q.lat! + latDelta,
+        })
+        .andWhere('s.longitude BETWEEN :minLng AND :maxLng', {
+          minLng: q.lng! - lngDelta,
+          maxLng: q.lng! + lngDelta,
+        })
+        .andWhere(`${DISTANCE} <= :radius`, { radius: q.radiusKm });
     }
 
     const total = await qb.getCount();
@@ -150,7 +172,7 @@ export class SellersService {
 
     if (hasGeo) {
       qb.addSelect(DISTANCE, 'distanceKm').addSelect(
-        `(${DISTANCE} IS NULL)`,
+        '(s.latitude IS NULL OR s.longitude IS NULL)',
         'noCoords',
       );
     }
@@ -158,20 +180,20 @@ export class SellersService {
     switch (q.sort) {
       case 'nearest':
         if (hasGeo)
-          qb.orderBy('noCoords', 'ASC').addOrderBy('distanceKm', 'ASC');
-        else qb.orderBy('s.createdAt', 'DESC');
+          qb.orderBy('"noCoords"', 'ASC').addOrderBy('"distanceKm"', 'ASC');
+        else qb.orderBy('s."createdAt"', 'DESC');
         break;
       case 'rating':
-        qb.orderBy('s.rating', 'DESC').addOrderBy('s.reviewCount', 'DESC');
+        qb.orderBy('s.rating', 'DESC').addOrderBy('s."reviewCount"', 'DESC');
         break;
       case 'products':
-        qb.orderBy('productTotal', 'DESC');
+        qb.orderBy('"productTotal"', 'DESC');
         break;
       case 'newest':
-        qb.orderBy('s.createdAt', 'DESC');
+        qb.orderBy('s."createdAt"', 'DESC');
         break;
       default: // relevance
-        qb.orderBy('s.totalSales', 'DESC').addOrderBy('s.createdAt', 'DESC');
+        qb.orderBy('s."totalSales"', 'DESC').addOrderBy('s."createdAt"', 'DESC');
     }
     qb.addOrderBy('s.id', 'ASC');
 
@@ -216,7 +238,7 @@ export class SellersService {
     const s = await this.apps
       .createQueryBuilder('s')
       .addSelect(PRODUCT_TOTAL, 'productTotal')
-      .addSelect('s.userId', 'ownerId')
+      .addSelect('s."userId"', 'ownerId')
       .where(`s.id = :id AND s.status = 'approved'`, { id })
       .getRawAndEntities();
 

@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   OneToMany,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -11,6 +12,10 @@ import { Product } from '../../products/entities/product.entity.js';
 
 @Entity()
 @Unique(['name', 'parent'])
+@Index('IDX_category_name_root', ['name'], {
+  unique: true,
+  where: '"parentId" IS NULL',
+})
 export class Category {
   @PrimaryGeneratedColumn('uuid')
   id: string;

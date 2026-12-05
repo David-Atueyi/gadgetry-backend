@@ -11,7 +11,7 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
 
-const CURRENT_PRICE = 'p.price * (1 - p.discountPercent / 100)';
+const CURRENT_PRICE = 'p.price * (1 - p."discountPercent" / 100)';
 
 @Injectable()
 export class ProductsService {
@@ -38,7 +38,7 @@ export class ProductsService {
     const qb = this.product
       .createQueryBuilder('p')
       .leftJoinAndSelect('p.category', 'category');
-    if (sellerId) qb.andWhere('p.sellerId = :sellerId', { sellerId });
+    if (sellerId) qb.andWhere('p."sellerId" = :sellerId', { sellerId });
 
     // search
     if (q.search) {
@@ -47,9 +47,9 @@ export class ProductsService {
       words.forEach((word, i) => {
         qb.andWhere(
           new Brackets((w) => {
-            w.where(`p.name LIKE :w${i}`)
-              .orWhere(`p.brand LIKE :w${i}`)
-              .orWhere(`p.description LIKE :w${i}`);
+            w.where(`p.name ILIKE :w${i}`)
+              .orWhere(`p.brand ILIKE :w${i}`)
+              .orWhere(`p.description ILIKE :w${i}`);
           }),
           { [`w${i}`]: `%${word}%` },
         );
@@ -59,13 +59,13 @@ export class ProductsService {
     // filters
     if (q.categoryId) {
       const ids = await this.categoryIds(q.categoryId);
-      qb.andWhere('p.categoryId IN (:...ids)', { ids });
+      qb.andWhere('p."categoryId" IN (:...ids)', { ids });
     }
     if (q.brand) qb.andWhere('p.brand = :brand', { brand: q.brand });
-    if (q.onSale) qb.andWhere('p.discountPercent > 0');
+    if (q.onSale) qb.andWhere('p."discountPercent" > 0');
     if (q.inStock) qb.andWhere('p.stock > 0');
     if (q.sellerId)
-      qb.andWhere('p.sellerId = :sellerId', { sellerId: q.sellerId });
+      qb.andWhere('p."sellerId" = :sellerId', { sellerId: q.sellerId });
     if (q.minPrice !== undefined)
       qb.andWhere(`${CURRENT_PRICE} >= :minPrice`, { minPrice: q.minPrice });
     if (q.maxPrice !== undefined)
@@ -77,21 +77,21 @@ export class ProductsService {
     switch (q.sort) {
       case 'price_asc':
         qb.addSelect(CURRENT_PRICE, 'current_price').orderBy(
-          'current_price',
+          '"current_price"',
           'ASC',
         );
         break;
       case 'price_desc':
         qb.addSelect(CURRENT_PRICE, 'current_price').orderBy(
-          'current_price',
+          '"current_price"',
           'DESC',
         );
         break;
       case 'rating':
-        qb.orderBy('p.rating', 'DESC').addOrderBy('p.reviewCount', 'DESC');
+        qb.orderBy('p.rating', 'DESC').addOrderBy('p."reviewCount"', 'DESC');
         break;
       default:
-        qb.orderBy('p.createdAt', 'DESC');
+        qb.orderBy('p."createdAt"', 'DESC');
     }
     qb.addOrderBy('p.id', 'ASC');
 
@@ -149,7 +149,7 @@ export class ProductsService {
 
     if (categoryId) {
       const ids = await this.categoryIds(categoryId);
-      qb.andWhere('p.categoryId IN (:...ids)', { ids });
+      qb.andWhere('p."categoryId" IN (:...ids)', { ids });
     }
 
     const brands = await qb
@@ -195,11 +195,11 @@ export class ProductsService {
       .addSelect(
         `SUM(
           CASE e.type WHEN 'purchase' THEN 5 WHEN 'cart' THEN 3 ELSE 1 END
-          * CASE WHEN e.createdAt >= :since24h THEN 3 ELSE 1 END
+          * CASE WHEN e."createdAt" >= :since24h THEN 3 ELSE 1 END
         )`,
         'score',
       )
-      .where('e.createdAt >= :since7d', { since7d, since24h })
+      .where('e."createdAt" >= :since7d', { since7d, since24h })
       .andWhere('p.stock > 0')
       .groupBy('p.id')
       .orderBy('score', 'DESC')
@@ -207,7 +207,7 @@ export class ProductsService {
 
     if (categoryId) {
       const ids = await this.categoryIds(categoryId);
-      qb.andWhere('p.categoryId IN (:...ids)', { ids });
+      qb.andWhere('p."categoryId" IN (:...ids)', { ids });
     }
 
     const rows = await qb.getRawMany();
@@ -266,7 +266,7 @@ export class ProductsService {
       .andWhere('p.id NOT IN (:...seen)', { seen })
       .andWhere(
         new Brackets((w) => {
-          w.where('p.categoryId IN (:...cats)', { cats: top(cats) });
+          w.where('p."categoryId" IN (:...cats)', { cats: top(cats) });
           if (brands.size) {
             w.orWhere('p.brand IN (:...brands)', { brands: top(brands) });
           }

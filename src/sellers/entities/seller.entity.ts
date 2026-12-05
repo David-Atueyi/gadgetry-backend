@@ -50,16 +50,16 @@ export class SellerApplication {
   @Column({ type: 'int', default: 0 })
   totalSales: number;
 
-  @Column({ type: 'double', nullable: true })
+  @Column({ type: 'double precision', nullable: true })
   latitude: number | null;
 
-  @Column({ type: 'double', nullable: true })
+  @Column({ type: 'double precision', nullable: true })
   longitude: number | null;
 
   @Column({ type: 'enum', enum: ['online', 'offline'], default: 'offline' })
   onlineStatus: 'online' | 'offline' = 'offline';
 
-  @Column({ type: 'float', default: 0 })
+  @Column({ type: 'double precision', default: 0 })
   rating: number;
 
   @Column({ type: 'int', default: 0 })

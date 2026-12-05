@@ -17,7 +17,7 @@ export class Review {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column('tinyint')
+  @Column('smallint')
   rating: number;
 
   @Column('text', { nullable: true })
