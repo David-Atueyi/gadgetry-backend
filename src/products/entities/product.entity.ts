@@ -13,6 +13,7 @@ import type { Relation } from 'typeorm';
 import { Category } from '../../category/entities/category.entity.js';
 import { Review } from '../../review/entities/review.entity.js';
 import { Expose } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
 import { User } from '../../users/entities/user.entity.js';
 
 const decimal = { to: (v: number) => v, from: (v: string) => parseFloat(v) };
@@ -48,6 +49,7 @@ export class Product {
   })
   discountPercent: number;
 
+  @ApiProperty({ example: 899.99 })
   @Expose()
   get currentPrice(): number {
     return (

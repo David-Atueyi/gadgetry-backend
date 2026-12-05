@@ -10,45 +10,100 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
 import { Roles, RolesGuard } from '../auth/guard/roles.guard.js';
+import {
+  ApiPaginatedResponse,
+  ApiWrappedResponse,
+} from '../utils/swagger-response.decorator.js';
 import { ApplySellerDto } from './dto/apply-seller.dto.js';
 import { FindSellersDto } from './dto/find-seller.dto.js';
+import {
+  SellerApplicationAdminResponseDto,
+  SellerApplicationStatusResponseDto,
+  SellerDetailResponseDto,
+  SellerFiltersResponseDto,
+  SellerMineResponseDto,
+  SellerPublicResponseDto,
+  SellerStatsResponseDto,
+} from './dto/responses/seller-response.dto.js';
 import { UpdateSellerDto } from './dto/update-seller.dto.js';
 import { SellersService } from './sellers.service.js';
-import { ApiTags } from '@nestjs/swagger';
 
-@ApiTags('sellers')
+@ApiTags('Sellers')
 @Controller('sellers')
 export class SellersController {
   constructor(private readonly sellers: SellersService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List approved sellers with filters, geo-distance, and sorting',
+    description: 'Public.',
+  })
+  @ApiPaginatedResponse(SellerPublicResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   list(@Query() q: FindSellersDto) {
     return this.sellers.list(q);
   }
 
   @Get('filters')
+  @ApiOperation({
+    summary: 'Get available seller filter options with store counts',
+    description: 'Public.',
+  })
+  @ApiWrappedResponse(SellerFiltersResponseDto)
   filters() {
     return this.sellers.filters();
   }
 
   @Get('stats')
+  @ApiOperation({
+    summary: 'Get marketplace seller statistics',
+    description: 'Public.',
+  })
+  @ApiWrappedResponse(SellerStatsResponseDto)
   stats() {
     return this.sellers.stats();
   }
 
   @Get('me')
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller')
+  @ApiOperation({
+    summary: 'Get the authenticated seller store profile',
+    description: 'Seller only.',
+  })
+  @ApiWrappedResponse(SellerMineResponseDto)
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
+  @ApiResponse({ status: 404, description: 'No store profile' })
   me(@CurrentUser() user: jwtAuthGuard.AuthUser) {
     return this.sellers.getMine(user);
   }
 
   @Patch('me')
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller')
+  @ApiOperation({
+    summary: 'Update the authenticated seller store profile',
+    description: 'Seller only. Store must be approved.',
+  })
+  @ApiWrappedResponse(SellerMineResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Store not approved' })
+  @ApiResponse({ status: 404, description: 'No store profile' })
   updateMe(
     @CurrentUser() user: jwtAuthGuard.AuthUser,
     @Body() dto: UpdateSellerDto,
@@ -57,7 +112,19 @@ export class SellersController {
   }
 
   @Post('apply')
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Submit a seller application',
+    description: 'Customer only.',
+  })
+  @ApiWrappedResponse(SellerApplicationStatusResponseDto, { status: 201 })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 409,
+    description: 'Already a seller or Application already pending',
+  })
   apply(
     @CurrentUser() user: jwtAuthGuard.AuthUser,
     @Body() dto: ApplySellerDto,
@@ -66,28 +133,72 @@ export class SellersController {
   }
 
   @Get('applications')
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
+  @ApiOperation({
+    summary: 'List seller applications by status',
+    description: 'Admin only.',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending',
+  })
+  @ApiWrappedResponse(SellerApplicationAdminResponseDto, { isArray: true })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
   applications(@Query('status') status?: 'pending' | 'approved' | 'rejected') {
     return this.sellers.findAll(status);
   }
 
   @Patch('applications/:id/approve')
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
+  @ApiOperation({
+    summary: 'Approve a seller application',
+    description: 'Admin only.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Application ID' })
+  @ApiWrappedResponse(SellerApplicationStatusResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
+  @ApiResponse({ status: 404, description: 'Not Found' })
   approve(@Param('id', ParseUUIDPipe) id: string) {
     return this.sellers.approve(id);
   }
 
   @Patch('applications/:id/reject')
   @HttpCode(204)
+  @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
+  @ApiOperation({
+    summary: 'Reject a seller application',
+    description: 'Admin only.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Application ID' })
+  @ApiResponse({ status: 204, description: 'Application rejected' })
+  @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
+  @ApiResponse({ status: 404, description: 'Not Found' })
   reject(@Param('id', ParseUUIDPipe) id: string) {
     return this.sellers.reject(id);
   }
 
   @Get(':id')
+  @ApiOperation({
+    summary: 'Get public store details and product preview',
+    description: 'Public.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Store ID' })
+  @ApiWrappedResponse(SellerDetailResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
+  @ApiResponse({ status: 404, description: 'Store not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.sellers.findOne(id);
   }

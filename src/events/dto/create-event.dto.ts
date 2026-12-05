@@ -1,8 +1,16 @@
-import { IsIn, IsString, IsUUID } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsIn, IsUUID } from 'class-validator';
 
 export class CreateEventDto {
-  @IsUUID() productId: string;
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  productId: string;
 
-  @IsIn(['view', 'cart', 'purchase']) 
+  @ApiProperty({
+    description: 'Tracked user interaction type',
+    enum: ['view', 'cart', 'purchase'],
+    example: 'view',
+  })
+  @IsIn(['view', 'cart', 'purchase'])
   type: 'view' | 'cart' | 'purchase';
 }

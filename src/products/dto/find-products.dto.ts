@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, TransformFnParams, Type } from 'class-transformer';
 import {
     IsBoolean,
@@ -43,16 +44,32 @@ export class FindProductsDto {
   @Min(0)
   maxPrice?: number;
 
+  @ApiPropertyOptional({
+    description: 'Filter products with discountPercent > 0',
+    type: Boolean,
+    example: true,
+  })
   @IsOptional()
   @Transform(toBool)
   @IsBoolean()
   onSale?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Filter products with stock > 0',
+    type: Boolean,
+    example: true,
+  })
   @IsOptional()
   @Transform(toBool)
   @IsBoolean()
   inStock?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Sort order',
+    enum: ['newest', 'price_asc', 'price_desc', 'rating'],
+    default: 'newest',
+    example: 'price_asc',
+  })
   @IsOptional()
   @IsIn(['newest', 'price_asc', 'price_desc', 'rating'])
   sort?: string;
@@ -64,12 +81,14 @@ export class FindProductsDto {
   @Max(5)
   minRating?: number;
 
+  @ApiPropertyOptional({ default: 1, minimum: 1, example: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page = 1;
 
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 50, example: 20 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

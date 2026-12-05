@@ -9,31 +9,65 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import { ApiWrappedResponse } from '../utils/swagger-response.decorator.js';
 import { CartService } from './cart.service.js';
 import { AddCartItemDto } from './dto/add-cart.dto.js';
-import { UpdateCartItemDto } from './dto/update-cart.dto.js';
 import { MergeCartDto } from './dto/merge-cart.dto.js';
-import { ApiTags } from '@nestjs/swagger';
+import { CartResponseDto } from './dto/responses/cart-response.dto.js';
+import { UpdateCartItemDto } from './dto/update-cart.dto.js';
 
-@ApiTags('cart')
+@ApiTags('Cart')
+@ApiBearerAuth()
 @Controller('cart')
 @UseGuards(jwtAuthGuard.JwtAuthGuard)
 export class CartController {
   constructor(private readonly cart: CartService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get the authenticated user cart',
+    description: 'Authenticated users only.',
+  })
+  @ApiWrappedResponse(CartResponseDto)
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   get(@CurrentUser() u: jwtAuthGuard.AuthUser) {
     return this.cart.get(u.id);
   }
 
   @Post('items')
+  @ApiOperation({
+    summary: 'Add an item to the cart',
+    description: 'Authenticated users only. Sellers cannot buy their own products.',
+  })
+  @ApiWrappedResponse(CartResponseDto, { status: 201 })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'You cannot buy your own product' })
+  @ApiResponse({ status: 404, description: 'Product not found' })
+  @ApiResponse({ status: 409, description: 'Out of stock' })
   add(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: AddCartItemDto) {
     return this.cart.add(u, dto);
   }
 
   @Patch('items/:id')
+  @ApiOperation({
+    summary: 'Update cart item quantity',
+    description: 'Authenticated users only (own cart item).',
+  })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Cart item ID' })
+  @ApiWrappedResponse(CartResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Not Found' })
   update(
     @CurrentUser() u: jwtAuthGuard.AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -43,6 +77,14 @@ export class CartController {
   }
 
   @Delete('items/:id')
+  @ApiOperation({
+    summary: 'Remove an item from the cart',
+    description: 'Authenticated users only (own cart item).',
+  })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Cart item ID' })
+  @ApiWrappedResponse(CartResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   remove(
     @CurrentUser() u: jwtAuthGuard.AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -51,6 +93,13 @@ export class CartController {
   }
 
   @Post('merge')
+  @ApiOperation({
+    summary: 'Merge guest cart items into the user cart',
+    description: 'Authenticated users only.',
+  })
+  @ApiWrappedResponse(CartResponseDto, { status: 201 })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   merge(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: MergeCartDto) {
     return this.cart.merge(u, dto);
   }

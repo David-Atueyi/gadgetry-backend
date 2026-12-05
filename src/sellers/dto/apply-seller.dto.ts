@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
@@ -35,6 +36,11 @@ export class ApplySellerDto {
   @IsNotEmpty()
   description: string;
 
+  @ApiProperty({
+    description: 'Store product categories (at least one)',
+    type: [String],
+    example: ['Laptops', 'Audio'],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
@@ -48,11 +54,19 @@ export class ApplySellerDto {
   @IsUrl()
   bannerUrl?: string;
 
+  @ApiPropertyOptional({
+    description: 'Store latitude (-90 to 90)',
+    example: 40.7128,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsLatitude()
   latitude?: number;
 
+  @ApiPropertyOptional({
+    description: 'Store longitude (-180 to 180)',
+    example: -74.006,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsLongitude()
