@@ -1,0 +1,76 @@
+import * as typeorm from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  OneToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { User } from '../../users/entities/user.entity.js';
+
+@Entity()
+export class SellerApplication {
+  @PrimaryGeneratedColumn('uuid') id: string;
+
+  @OneToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn()
+  user: typeorm.Relation<User>;
+
+  @Column()
+  storeName: string;
+
+  @Column()
+  phone: string;
+
+  @Column()
+  address: string;
+
+  @Column()
+  subTitle: string;
+
+  @Column()
+  description: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  logoUrl: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  bannerUrl: string | null;
+
+  @Column({ default: '' })
+  city: string;
+
+  @Column({ type: 'simple-array' })
+  categories: string[];
+
+  @Column({ type: 'varchar', nullable: true })
+  catalog: string;
+
+  @Column({ type: 'int', default: 0 })
+  totalSales: number;
+
+  @Column({ type: 'double', nullable: true })
+  latitude: number | null;
+
+  @Column({ type: 'double', nullable: true })
+  longitude: number | null;
+
+  @Column({ type: 'enum', enum: ['online', 'offline'], default: 'offline' })
+  onlineStatus: 'online' | 'offline' = 'offline';
+
+  @Column({ type: 'float', default: 0 })
+  rating: number;
+
+  @Column({ type: 'int', default: 0 })
+  reviewCount: number;
+
+  @Column({
+    type: 'enum',
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending',
+  })
+  status: 'pending' | 'approved' | 'rejected';
+
+  @CreateDateColumn() createdAt: Date;
+}
