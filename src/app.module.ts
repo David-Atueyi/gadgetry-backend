@@ -15,12 +15,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 @Module({
   imports: [
     TypeOrmModule.forRoot({
-      type: 'mysql',
+      type: 'postgres',
       host: config.dbHost,
-      port: Number(config.dbPort),
+      port: Number(config.dbPort) || 5432,
       username: config.dbUsername,
       password: config.dbPassword,
       database: config.dbName,
+      ssl: {
+        rejectUnauthorized: false,
+      },
       autoLoadEntities: true,
       synchronize: true,
     }),
