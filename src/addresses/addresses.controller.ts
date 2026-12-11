@@ -17,7 +17,7 @@ export class AddressesController {
 
   @Get()
   @ApiOperation({
-    summary: 'List my saved addresses',
+    summary: '[Authenticated] List my saved addresses',
     description: 'Authenticated users only. Returns addresses ordered by default first, then newest.',
   })
   @ApiWrappedResponse(AddressResponseDto, { isArray: true })
@@ -28,7 +28,7 @@ export class AddressesController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create a saved address',
+    summary: '[Authenticated] Create a saved address',
     description: 'Authenticated users only. Maximum 5 addresses per user. The first address becomes default automatically.',
   })
   @ApiWrappedResponse(AddressResponseDto, { status: 201 })
@@ -41,7 +41,7 @@ export class AddressesController {
 
   @Patch(':id')
   @ApiOperation({
-    summary: 'Update a saved address',
+    summary: '[Authenticated] Update a saved address',
     description: 'Authenticated users only (own address). Setting isDefault to true unsets other defaults.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Address ID' })
@@ -60,7 +60,7 @@ export class AddressesController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({
-    summary: 'Delete a saved address',
+    summary: '[Authenticated] Delete a saved address',
     description: 'Authenticated users only (own address). If the default address is deleted, the newest remaining address becomes default.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Address ID' })

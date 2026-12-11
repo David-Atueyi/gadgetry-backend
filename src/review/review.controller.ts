@@ -44,7 +44,7 @@ export class ReviewController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Create a review for a product',
+    summary: '[Authenticated] Create a review for a product',
     description: 'Authenticated users only. Sellers cannot review their own products.',
   })
   @ApiParam({ name: 'productId', format: 'uuid', description: 'Product ID' })
@@ -64,7 +64,7 @@ export class ReviewController {
 
   @Get()
   @ApiOperation({
-    summary: 'List reviews for a product',
+    summary: '[Public] List reviews for a product',
     description: 'Public.',
   })
   @ApiParam({ name: 'productId', format: 'uuid', description: 'Product ID' })
@@ -94,7 +94,7 @@ export class ReviewController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Update a product review',
+    summary: '[Owner] Update a product review',
     description: 'Review owner only.',
   })
   @ApiParam({ name: 'productId', format: 'uuid', description: 'Product ID' })
@@ -117,7 +117,7 @@ export class ReviewController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Delete a product review',
+    summary: '[Owner/Admin] Delete a product review',
     description: 'Owner or admin only.',
   })
   @ApiParam({ name: 'productId', format: 'uuid', description: 'Product ID' })

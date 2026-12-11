@@ -46,7 +46,7 @@ export class SellersController {
 
   @Get()
   @ApiOperation({
-    summary: 'List approved sellers with filters, geo-distance, and sorting',
+    summary: '[Public] List approved sellers with filters, geo-distance, and sorting',
     description: 'Public.',
   })
   @ApiPaginatedResponse(SellerPublicResponseDto)
@@ -57,7 +57,7 @@ export class SellersController {
 
   @Get('filters')
   @ApiOperation({
-    summary: 'Get available seller filter options with store counts',
+    summary: '[Public] Get available seller filter options with store counts',
     description: 'Public.',
   })
   @ApiWrappedResponse(SellerFiltersResponseDto)
@@ -67,7 +67,7 @@ export class SellersController {
 
   @Get('stats')
   @ApiOperation({
-    summary: 'Get marketplace seller statistics',
+    summary: '[Public] Get marketplace seller statistics',
     description: 'Public.',
   })
   @ApiWrappedResponse(SellerStatsResponseDto)
@@ -80,7 +80,7 @@ export class SellersController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller')
   @ApiOperation({
-    summary: 'Get the authenticated seller store profile',
+    summary: '[Seller] Get the authenticated seller store profile',
     description: 'Seller only.',
   })
   @ApiWrappedResponse(SellerMineResponseDto)
@@ -96,7 +96,7 @@ export class SellersController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller')
   @ApiOperation({
-    summary: 'Update the authenticated seller store profile',
+    summary: '[Seller] Update the authenticated seller store profile',
     description: 'Seller only. Store must be approved.',
   })
   @ApiWrappedResponse(SellerMineResponseDto)
@@ -115,7 +115,7 @@ export class SellersController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Submit a seller application',
+    summary: '[Customer] Submit a seller application',
     description: 'Customer only.',
   })
   @ApiWrappedResponse(SellerApplicationStatusResponseDto, { status: 201 })
@@ -137,7 +137,7 @@ export class SellersController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
-    summary: 'List seller applications by status',
+    summary: '[Admin] List seller applications by status',
     description: 'Admin only.',
   })
   @ApiQuery({
@@ -158,7 +158,7 @@ export class SellersController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
-    summary: 'Approve a seller application',
+    summary: '[Admin] Approve a seller application',
     description: 'Admin only.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Application ID' })
@@ -177,7 +177,7 @@ export class SellersController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
-    summary: 'Reject a seller application',
+    summary: '[Admin] Reject a seller application',
     description: 'Admin only.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Application ID' })
@@ -192,7 +192,7 @@ export class SellersController {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'Get public store details and product preview',
+    summary: '[Public] Get public store details and product preview',
     description: 'Public.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Store ID' })

@@ -31,7 +31,7 @@ export class CategoryController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
-    summary: 'Create a category or subcategory',
+    summary: '[Admin] Create a category or subcategory',
     description: 'Admin only. Maximum 2 levels of categories are allowed.',
   })
   @ApiWrappedResponse(CategoryResponseDto, { status: 201 })
@@ -48,7 +48,7 @@ export class CategoryController {
 
   @Get()
   @ApiOperation({
-    summary: 'List top-level categories with their children',
+    summary: '[Public] List top-level categories with their children',
     description: 'Public.',
   })
   @ApiWrappedResponse(CategoryResponseDto, { isArray: true })
@@ -58,7 +58,7 @@ export class CategoryController {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'Get category details with parent and children',
+    summary: '[Public] Get category details with parent and children',
     description: 'Public.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Category ID' })

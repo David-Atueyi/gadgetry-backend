@@ -20,7 +20,7 @@ export class EventsController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Track a user product interaction event',
+    summary: '[Authenticated] Track a user product interaction event',
     description: 'Authenticated users only. View events are deduplicated per day.',
   })
   @ApiResponse({ status: 204, description: 'Event tracked' })

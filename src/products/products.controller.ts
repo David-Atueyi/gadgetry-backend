@@ -46,7 +46,7 @@ export class ProductsController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin')
   @ApiOperation({
-    summary: 'Create a product',
+    summary: '[Seller/Admin] Create a product',
     description: 'Seller or admin only.',
   })
   @ApiWrappedResponse(ProductResponseDto, { status: 201 })
@@ -63,7 +63,7 @@ export class ProductsController {
 
   @Get()
   @ApiOperation({
-    summary: 'List products with filters, sorting, and pagination',
+    summary: '[Public] List products with filters, sorting, and pagination',
     description: 'Public.',
   })
   @ApiPaginatedResponse(ProductResponseDto)
@@ -74,7 +74,7 @@ export class ProductsController {
 
   @Get('filters')
   @ApiOperation({
-    summary: 'Get available product brands and price range',
+    summary: '[Public] Get available product brands and price range',
     description: 'Public.',
   })
   @ApiQuery({
@@ -95,7 +95,7 @@ export class ProductsController {
 
   @Get('trending')
   @ApiOperation({
-    summary: 'Get trending products based on recent user events',
+    summary: '[Public] Get trending products based on recent user events',
     description: 'Public. Falls back to popular products when no recent events exist.',
   })
   @ApiQuery({
@@ -129,7 +129,7 @@ export class ProductsController {
   @ApiBearerAuth()
   @UseGuards(jwtAuthGuard.JwtAuthGuard)
   @ApiOperation({
-    summary: 'Get personalized product recommendations',
+    summary: '[Authenticated] Get personalized product recommendations',
     description: 'Authenticated users only.',
   })
   @ApiQuery({
@@ -157,7 +157,7 @@ export class ProductsController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller')
   @ApiOperation({
-    summary: 'List products belonging to the authenticated seller',
+    summary: '[Seller] List products belonging to the authenticated seller',
     description: 'Seller only.',
   })
   @ApiPaginatedResponse(ProductResponseDto)
@@ -173,7 +173,7 @@ export class ProductsController {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'Get product details by ID',
+    summary: '[Public] Get product details by ID',
     description: 'Public.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Product ID' })
@@ -189,7 +189,7 @@ export class ProductsController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin')
   @ApiOperation({
-    summary: 'Update a product',
+    summary: '[Owner/Admin] Update a product',
     description: 'Owner or admin only.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Product ID' })
@@ -212,7 +212,7 @@ export class ProductsController {
   @UseGuards(jwtAuthGuard.JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin')
   @ApiOperation({
-    summary: 'Delete a product',
+    summary: '[Owner/Admin] Delete a product',
     description: 'Owner or admin only.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Product ID' })

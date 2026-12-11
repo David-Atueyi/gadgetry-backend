@@ -34,7 +34,7 @@ export class CartController {
 
   @Get()
   @ApiOperation({
-    summary: 'Get the authenticated user cart',
+    summary: '[Authenticated] Get the authenticated user cart',
     description: 'Authenticated users only.',
   })
   @ApiWrappedResponse(CartResponseDto)
@@ -45,7 +45,7 @@ export class CartController {
 
   @Post('items')
   @ApiOperation({
-    summary: 'Add an item to the cart',
+    summary: '[Authenticated] Add an item to the cart',
     description: 'Authenticated users only. Sellers cannot buy their own products.',
   })
   @ApiWrappedResponse(CartResponseDto, { status: 201 })
@@ -60,7 +60,7 @@ export class CartController {
 
   @Patch('items/:id')
   @ApiOperation({
-    summary: 'Update cart item quantity',
+    summary: '[Authenticated] Update cart item quantity',
     description: 'Authenticated users only (own cart item).',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Cart item ID' })
@@ -78,7 +78,7 @@ export class CartController {
 
   @Delete('items/:id')
   @ApiOperation({
-    summary: 'Remove an item from the cart',
+    summary: '[Authenticated] Remove an item from the cart',
     description: 'Authenticated users only (own cart item).',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Cart item ID' })
@@ -94,7 +94,7 @@ export class CartController {
 
   @Post('merge')
   @ApiOperation({
-    summary: 'Merge guest cart items into the user cart',
+    summary: '[Authenticated] Merge guest cart items into the user cart',
     description: 'Authenticated users only.',
   })
   @ApiWrappedResponse(CartResponseDto, { status: 201 })

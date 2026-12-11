@@ -16,7 +16,7 @@ export class UsersController {
 
   @Patch()
   @ApiOperation({
-    summary: 'Update my phone number',
+    summary: '[Authenticated] Update my phone number',
     description: 'Authenticated users only. Only the phone number can be updated.',
   })
   @ApiWrappedResponse(AuthUserResponseDto)
