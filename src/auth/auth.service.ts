@@ -5,6 +5,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { Repository } from 'typeorm';
 import { Role, User } from '../users/entities/user.entity.js';
 import config from '../config/keys.js';
+import { normalizePhone } from '../utils/phone.js';
 
 const clientIds = config.googleClientIds;
 const admins = config.adminEmails;
@@ -18,7 +19,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async loginWithGoogle(idToken: string) {
+  async loginWithGoogle(idToken: string, googleAccessToken?: string) {
     let payload;
     try {
       const ticket = await this.google.verifyIdToken({
@@ -33,6 +34,8 @@ export class AuthService {
       throw new UnauthorizedException('Google account email not verified');
     }
 
+    const phone = await this.googlePhone(googleAccessToken);
+
     let user = await this.users.findOne({ where: { googleId: payload.sub } });
     if (!user) {
       user = this.users.create({
@@ -40,6 +43,7 @@ export class AuthService {
         email: payload.email,
         name: payload.name ?? payload.email,
         picture: payload.picture ?? null,
+        phone,
         role: admins.includes(payload.email.toLowerCase())
           ? 'admin'
           : 'customer',
@@ -47,6 +51,7 @@ export class AuthService {
     } else {
       user.name = payload.name ?? user.name;
       user.picture = payload.picture ?? user.picture;
+      if (!user.phone && phone) user.phone = phone;
     }
     await this.users.save(user);
 
@@ -64,5 +69,24 @@ export class AuthService {
 
   findById(id: string) {
     return this.users.findOne({ where: { id } });
+  }
+
+  private async googlePhone(accessToken?: string): Promise<string | null> {
+    if (!accessToken) return null;
+    try {
+      const res = await fetch(
+        'https://people.googleapis.com/v1/people/me?personFields=phoneNumbers',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(3000),
+        },
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      const n = data.phoneNumbers?.[0];
+      return normalizePhone(n?.canonicalForm ?? n?.value);
+    } catch {
+      return null; 
+    }
   }
 }

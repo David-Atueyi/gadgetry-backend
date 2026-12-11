@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { EventsModule } from './events/events.module.js';
 import { SellersModule } from './sellers/sellers.module.js';
 import { CartModule } from './cart/cart.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -38,6 +39,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     EventsModule,
     SellersModule,
     CartModule,
+    AddressesModule,
   ],
   controllers: [],
   providers: [],

@@ -74,6 +74,8 @@ async function bootstrap() {
       )
       .addBearerAuth()
       .addTag('Auth')
+      .addTag('Users')
+      .addTag('Addresses')
       .addTag('Products')
       .addTag('Categories')
       .addTag('Reviews')

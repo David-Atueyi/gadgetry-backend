@@ -14,6 +14,9 @@ export class AuthUserResponseDto {
   @ApiProperty({ example: 'Alex Rivera' })
   name: string;
 
+  @ApiProperty({ type: String, nullable: true, example: '+2348012345678' })
+  phone: string | null;
+
   @ApiProperty({ type: String, nullable: true, example: 'https://lh3.googleusercontent.com/a/avatar' })
   picture: string | null;
 

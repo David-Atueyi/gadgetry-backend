@@ -45,7 +45,7 @@ export class AuthController {
     description: 'Invalid Google token or Google account email not verified',
   })
   google(@Body() dto: GoogleLoginDto) {
-    return this.auth.loginWithGoogle(dto.idToken);
+    return this.auth.loginWithGoogle(dto.idToken, dto.accessToken);
   }
 
   @Patch('users/:id/role')

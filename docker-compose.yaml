@@ -1,12 +1,14 @@
 services:
-  mysql:
-    image: mysql:8
-    env_file:
-      - .env
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gadgetry
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - pgdata:/var/lib/postgresql/data
 
 volumes:
-  mysql_data:
+  pgdata:

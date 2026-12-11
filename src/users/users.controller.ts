@@ -1,49 +1,28 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { UsersService } from './users.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Patch, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import * as jwtAuthGuard from "../auth/guard/jwt-auth.guard.js";
+import { UsersService } from "./users.service.js";
+import { CurrentUser } from "../auth/current-user.decorator.js";
+import { UpdateUserDto } from "./dto/update-user.dto.js";
+import { ApiWrappedResponse } from "../utils/swagger-response.decorator.js";
+import { AuthUserResponseDto } from "../auth/dto/responses/auth-response.dto.js";
 
 @ApiTags('Users')
-@Controller('users')
+@ApiBearerAuth()
+@UseGuards(jwtAuthGuard.JwtAuthGuard)
+@Controller('users/me')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly users: UsersService) {}
 
-  @Post()
-  @ApiOperation({ summary: 'Create user (scaffold)', description: 'Public scaffold endpoint.' })
-  @ApiResponse({ status: 201, description: 'Scaffold response' })
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'List users (scaffold)', description: 'Public scaffold endpoint.' })
-  @ApiResponse({ status: 200, description: 'Scaffold response' })
-  findAll() {
-    return this.usersService.findAll();
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get user by ID (scaffold)', description: 'Public scaffold endpoint.' })
-  @ApiParam({ name: 'id', type: String })
-  @ApiResponse({ status: 200, description: 'Scaffold response' })
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(+id);
-  }
-
-  @Patch(':id')
-  @ApiOperation({ summary: 'Update user by ID (scaffold)', description: 'Public scaffold endpoint.' })
-  @ApiParam({ name: 'id', type: String })
-  @ApiResponse({ status: 200, description: 'Scaffold response' })
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(+id, updateUserDto);
-  }
-
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete user by ID (scaffold)', description: 'Public scaffold endpoint.' })
-  @ApiParam({ name: 'id', type: String })
-  @ApiResponse({ status: 200, description: 'Scaffold response' })
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(+id);
+  @Patch()
+  @ApiOperation({
+    summary: 'Update my phone number',
+    description: 'Authenticated users only. Only the phone number can be updated.',
+  })
+  @ApiWrappedResponse(AuthUserResponseDto)
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  update(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: UpdateUserDto) {
+    return this.users.updateProfile(u.id, dto);
   }
 }

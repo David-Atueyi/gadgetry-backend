@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class GoogleLoginDto {
   @ApiProperty({
@@ -9,4 +9,11 @@ export class GoogleLoginDto {
   @IsString()
   @IsNotEmpty()
   idToken: string;
+
+  @ApiPropertyOptional({
+    description: 'Google access token with user.phonenumbers.read scope',
+  })
+  @IsOptional()
+  @IsString()
+  accessToken?: string;
 }
