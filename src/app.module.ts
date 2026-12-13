@@ -11,21 +11,24 @@ import { EventsModule } from './events/events.module.js';
 import { SellersModule } from './sellers/sellers.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { AddressesModule } from './addresses/addresses.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
     TypeOrmModule.forRoot({
       type: 'postgres',
-      url: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_URL?.includes('sslmode=disable')
+      url: config.databaseUrl,
+      ssl: config.databaseUrl?.includes('sslmode=disable')
         ? false
         : {
             rejectUnauthorized: false,
           },
       autoLoadEntities: true,
-      synchronize: process.env.DB_SYNC === 'true',
+      synchronize: config.dbSync,
     }),
+    ScheduleModule.forRoot(),
     ObserveModule.forRoot({
       appKey: config.appKey,
       appSecret: config.appSecret,
@@ -40,6 +43,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SellersModule,
     CartModule,
     AddressesModule,
+    NotificationsModule,
   ],
   controllers: [],
   providers: [],

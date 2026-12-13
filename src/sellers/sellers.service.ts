@@ -2,17 +2,20 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
 import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import config from '../config/keys.js';
 import { Product } from '../products/entities/product.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { ApplySellerDto } from './dto/apply-seller.dto.js';
 import { FindSellersDto } from './dto/find-seller.dto.js';
 import { UpdateSellerDto } from './dto/update-seller.dto.js';
 import { SellerApplication } from './entities/seller.entity.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const PRODUCT_TOTAL = `(SELECT COUNT(*) FROM product p WHERE p."sellerId" = s."userId")`;
 const DISTANCE = `CASE
@@ -26,11 +29,14 @@ END`;
 
 @Injectable()
 export class SellersService {
+  private readonly log = new Logger(SellersService.name);
+
   constructor(
     @InjectRepository(SellerApplication)
     private readonly apps: Repository<SellerApplication>,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Product) private readonly product: Repository<Product>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async apply(user: AuthUser, dto: ApplySellerDto) {
@@ -47,7 +53,16 @@ export class SellersService {
     Object.assign(app, dto, { status: 'pending' });
     await this.apps.save(app);
 
-    if (process.env.SELLER_AUTO_APPROVE === 'true') return this.approve(app.id);
+    await this.safeNotify(() =>
+      this.notifications.notifyRole('admin', {
+        type: 'seller.application',
+        title: 'New seller application',
+        body: `${dto.storeName} applied to sell.`,
+        data: { url: '/admin/applications' },
+      }),
+    );
+
+    if (config.sellerAutoApprove) return this.approve(app.id);
     return { status: app.status };
   }
 
@@ -73,15 +88,42 @@ export class SellersService {
       relations: { user: true },
     });
     if (!app) throw new NotFoundException();
+    if (app.status === 'approved') return { status: app.status };
+
     app.status = 'approved';
     await this.apps.save(app);
     await this.users.update(app.user.id, { role: 'seller' });
+
+    await this.safeNotify(() =>
+      this.notifications.notify(app.user.id, {
+        type: 'seller.approved',
+        title: 'Your store is approved',
+        body: 'You can now list products. Sign in again to refresh your account.',
+        data: { url: '/seller/dashboard' },
+      }),
+    );
+
     return { status: app.status };
   }
 
   async reject(id: string) {
-    const r = await this.apps.update(id, { status: 'rejected' });
-    if (!r.affected) throw new NotFoundException();
+    const app = await this.apps.findOne({
+      where: { id },
+      relations: { user: true },
+    });
+    if (!app) throw new NotFoundException();
+
+    app.status = 'rejected';
+    await this.apps.save(app);
+
+    await this.safeNotify(() =>
+      this.notifications.notify(app.user.id, {
+        type: 'seller.rejected',
+        title: 'Your application was not approved',
+        body: 'You can update your details and apply again.',
+        data: { url: '/seller/apply' },
+      }),
+    );
   }
 
   private toPublic(s: SellerApplication, raw?: any) {
@@ -134,7 +176,8 @@ export class SellersService {
         cat: q.category,
       });
     if (q.city) qb.andWhere('s.city = :city', { city: q.city });
-    if (q.status) qb.andWhere('s."onlineStatus" = :status', { status: q.status });
+    if (q.status)
+      qb.andWhere('s."onlineStatus" = :status', { status: q.status });
     if (q.minRating !== undefined)
       qb.andWhere('s.rating >= :minRating', { minRating: q.minRating });
 
@@ -192,8 +235,11 @@ export class SellersService {
       case 'newest':
         qb.orderBy('s."createdAt"', 'DESC');
         break;
-      default: // relevance
-        qb.orderBy('s."totalSales"', 'DESC').addOrderBy('s."createdAt"', 'DESC');
+      default:
+        qb.orderBy('s."totalSales"', 'DESC').addOrderBy(
+          's."createdAt"',
+          'DESC',
+        );
     }
     qb.addOrderBy('s.id', 'ASC');
 
@@ -277,6 +323,14 @@ export class SellersService {
     const s = await this.apps.findOne({ where: { user: { id: userId } } });
     if (!s) throw new NotFoundException('No store profile');
     return s;
+  }
+
+  private async safeNotify(fn: () => Promise<unknown>) {
+    try {
+      await fn();
+    } catch (e: any) {
+      this.log.warn(`notification failed: ${e?.message ?? e}`);
+    }
   }
 
   getMine(user: AuthUser) {

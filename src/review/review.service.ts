@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -11,12 +12,16 @@ import { CreateReviewDto } from './dto/create-review.dto.js';
 import { UpdateReviewDto } from './dto/update-review.dto.js';
 import { Review } from './entities/review.entity.js';
 import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()
 export class ReviewService {
+  private readonly log = new Logger(ReviewService.name);
+
   constructor(
     @InjectRepository(Review) private readonly review: Repository<Review>,
     @InjectRepository(Product) private readonly product: Repository<Product>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async create(productId: string, user: AuthUser, dto: CreateReviewDto) {
@@ -35,6 +40,16 @@ export class ReviewService {
       this.review.create({ ...dto, user: { id: user.id }, product }),
     );
     await this.recalculate(productId);
+
+    await this.safeNotify(() =>
+      this.notifications.notify(product.sellerId, {
+        type: 'review.new',
+        title: 'New review on your product',
+        body: `Your product "${product.name}" received a ${saved.rating}-star review.`,
+        data: { url: `/products/${productId}` },
+      }),
+    );
+
     return {
       id: saved.id,
       rating: saved.rating,
@@ -88,6 +103,15 @@ export class ReviewService {
     });
     if (!review) throw new NotFoundException(`Review ${id} not found`);
     return review;
+  }
+
+  // Notification failures must not break the review flow.
+  private async safeNotify(fn: () => Promise<unknown>) {
+    try {
+      await fn();
+    } catch (e: any) {
+      this.log.warn(`notification failed: ${e?.message ?? e}`);
+    }
   }
 
   private async recalculate(productId: string) {

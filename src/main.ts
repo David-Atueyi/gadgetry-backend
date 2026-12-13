@@ -35,9 +35,9 @@ async function bootstrap() {
     credentials: true,
   });
 
-  if (process.env.SWAGGER_ENABLED !== 'false') {
-    const swaggerUser = process.env.SWAGGER_USER;
-    const swaggerPassword = process.env.SWAGGER_PASSWORD;
+  if (config.swaggerEnabled) {
+    const swaggerUser = config.swaggerUser;
+    const swaggerPassword = config.swaggerPassword;
 
     if (swaggerUser && swaggerPassword) {
       app.use(
@@ -70,7 +70,7 @@ async function bootstrap() {
       .setTitle('Gadgetry API')
       .setVersion('1.0')
       .setDescription(
-        'REST API for Gadgetry marketplace (auth, products, categories, reviews, sellers, cart, events).',
+        'REST API for Gadgetry marketplace (auth, products, categories, reviews, sellers, cart, events, notifications).',
       )
       .addBearerAuth()
       .addTag('Auth')
@@ -83,10 +83,11 @@ async function bootstrap() {
       .addTag('Seller reviews')
       .addTag('Cart')
       .addTag('Events')
+      .addTag('Notifications')
       .addTag('Health');
 
-    if (process.env.PUBLIC_URL) {
-      docBuilder.addServer(process.env.PUBLIC_URL.replace(/\/+$/, ''));
+    if (config.publicUrl) {
+      docBuilder.addServer(config.publicUrl.replace(/\/+$/, ''));
     }
 
     const document = SwaggerModule.createDocument(app, docBuilder.build());
