@@ -9,14 +9,17 @@ import { ProductsController } from './products.controller.js';
 import { ProductsService } from './products.service.js';
 import { CacheModule } from '@nestjs/cache-manager';
 import { AuthModule } from '../auth/auth.module.js';
+import { ReturnsModule } from '../returns/returns.module.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Product, Category, Review, ProductEvent, User]),
     CacheModule.register(),
     AuthModule,
+    ReturnsModule,
   ],
   controllers: [ProductsController],
   providers: [ProductsService],
+  exports: [ProductsService],
 })
 export class ProductsModule {}

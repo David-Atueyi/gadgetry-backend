@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
-import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import config from '../config/keys.js';
 import { Product } from '../products/entities/product.entity.js';
 import { User } from '../users/entities/user.entity.js';
@@ -16,6 +16,8 @@ import { FindSellersDto } from './dto/find-seller.dto.js';
 import { UpdateSellerDto } from './dto/update-seller.dto.js';
 import { SellerApplication } from './entities/seller.entity.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { BachsService } from '../payments/bachs.service.js';
+import { ShipbubbleService } from '../shipments/shipbubble.service.js';
 
 const PRODUCT_TOTAL = `(SELECT COUNT(*) FROM product p WHERE p."sellerId" = s."userId")`;
 const DISTANCE = `CASE
@@ -37,6 +39,8 @@ export class SellersService {
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Product) private readonly product: Repository<Product>,
     private readonly notifications: NotificationsService,
+    private readonly bachs: BachsService,
+    private readonly shipbubble: ShipbubbleService,
   ) {}
 
   async apply(user: AuthUser, dto: ApplySellerDto) {
@@ -89,6 +93,54 @@ export class SellersService {
     });
     if (!app) throw new NotFoundException();
     if (app.status === 'approved') return { status: app.status };
+
+    // shipbubble.md §3 + §11: validate the seller's pickup address and persist address_code.
+    const validated = await this.shipbubble.validateAddress({
+      name: app.user.name,
+      email: app.user.email,
+      phone: app.phone,
+      address: [app.address, app.city, 'Nigeria'].filter(Boolean).join(', '),
+      ...(app.latitude != null && app.longitude != null
+        ? { latitude: app.latitude, longitude: app.longitude }
+        : {}),
+    });
+    if (validated?.address_code == null) {
+      throw new ConflictException('Unable to validate seller pickup address');
+    }
+    app.addressCode = Number(validated.address_code);
+    app.formattedAddress = validated.formatted_address ?? null;
+    app.addressCountryCode = validated.country_code ?? null;
+    app.addressCity = validated.city ?? null;
+    app.addressState = validated.state ?? null;
+    app.addressPostalCode = validated.postal_code ?? null;
+
+    // bachs.md §3: create the connected account with seller's own email and gate on active payouts capability.
+    const names = String(app.user.name ?? '').trim().split(/\s+/);
+    const account = await this.bachs.createConnectedAccount(
+      {
+        contact_email: app.user.email,
+        display_name: app.storeName,
+        first_name: names[0] ?? app.storeName,
+        last_name: names.slice(1).join(' ') || app.storeName,
+        country: 'NG',
+        entity_type: 'individual',
+        capabilities: { payouts: { requested: true } },
+        responsibilities: { losses: { collector: 'platform' } },
+        dashboard: 'none',
+      },
+      `seller-${app.user.id}`,
+    );
+    const capabilityStatus = account?.capabilities?.payouts?.status ?? null;
+    const transfersStatus = account?.capabilities?.platform_transfers?.status ?? null;
+    if (capabilityStatus !== 'active') {
+      throw new ConflictException('Bachs payouts capability is not active for this seller');
+    }
+    if (transfersStatus !== 'active') {
+      throw new ConflictException('Bachs platform_transfers capability is not active for this seller');
+    }
+    app.bachsAccountId = account.id;
+    app.payoutsCapabilityStatus = capabilityStatus;
+    app.transfersCapabilityStatus = transfersStatus;
 
     app.status = 'approved';
     await this.apps.save(app);

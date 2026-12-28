@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CartItem } from './entities/cart.entity.js';
 import { AddCartItemDto } from './dto/add-cart.dto.js';

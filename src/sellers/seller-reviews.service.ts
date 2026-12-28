@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { CreateSellerReviewDto } from './dto/create-seller-review.dto.js';
 import { UpdateSellerReviewDto } from './dto/update-seller-review.dto.js';
 import { SellerReview } from './entities/seller-review.entity.js';

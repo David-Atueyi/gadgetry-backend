@@ -15,6 +15,7 @@ import { Review } from '../../review/entities/review.entity.js';
 import { Expose } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { User } from '../../users/entities/user.entity.js';
+import type { ReturnType } from '../../returns/enums/return.enum.js';
 
 const decimal = { to: (v: number) => v, from: (v: string) => parseFloat(v) };
 
@@ -49,6 +50,22 @@ export class Product {
   })
   discountPercent: number;
 
+  @ApiProperty({ required: false, nullable: true, example: 0.8, description: 'Per-unit shipping weight (kg)' })
+  @Column('decimal', { precision: 8, scale: 3, nullable: true, transformer: decimal })
+  weightKg: number | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 30, description: 'Per-unit package length (cm)' })
+  @Column('decimal', { precision: 8, scale: 2, nullable: true, transformer: decimal })
+  lengthCm: number | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 20, description: 'Per-unit package width (cm)' })
+  @Column('decimal', { precision: 8, scale: 2, nullable: true, transformer: decimal })
+  widthCm: number | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 10, description: 'Per-unit package height (cm)' })
+  @Column('decimal', { precision: 8, scale: 2, nullable: true, transformer: decimal })
+  heightCm: number | null;
+
   @ApiProperty({ example: 899.99 })
   @Expose()
   get currentPrice(): number {
@@ -77,6 +94,27 @@ export class Product {
 
   @Column({ default: 0 })
   reviewCount: number;
+
+  @Column({ type: 'varchar', nullable: true })
+  returnType: ReturnType | null;
+
+  @Column({ type: 'int', nullable: true })
+  returnWindowDays: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  returnNote: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  isRefurbished: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  isHygiene: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  isDigital: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  isClearance: boolean;
 
   @ManyToOne(() => Category, (c) => c.products, {
     nullable: false,

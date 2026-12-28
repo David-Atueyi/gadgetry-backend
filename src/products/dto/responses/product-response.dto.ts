@@ -29,6 +29,18 @@ export class ProductResponseDto {
   @ApiProperty({ example: 1799.99 })
   currentPrice: number;
 
+  @ApiPropertyOptional({ nullable: true, example: 0.8, description: 'Per-unit shipping weight (kg)' })
+  weightKg: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 30, description: 'Per-unit package length (cm)' })
+  lengthCm: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 20, description: 'Per-unit package width (cm)' })
+  widthCm: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 10, description: 'Per-unit package height (cm)' })
+  heightCm: number | null;
+
   @ApiPropertyOptional({ type: [String], nullable: true, example: ['Space Black', 'Silver'] })
   colors: string[] | null;
 

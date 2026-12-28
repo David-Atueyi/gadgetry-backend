@@ -9,7 +9,7 @@ import {
 import type { Relation } from 'typeorm';
 import { Product } from '../../products/entities/product.entity.js';
 
-export type EventType = 'view' | 'cart' | 'purchase';
+import type { EventType } from '../interfaces/event.interface.js';
 
 @Entity()
 @Index(['userId', 'createdAt'])

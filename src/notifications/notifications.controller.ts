@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import config from '../config/keys.js';
 import { ApiWrappedResponse } from '../utils/swagger-response.decorator.js';
 import { ListNotificationsDto } from './dto/list-notifications.dto.js';
@@ -60,7 +61,7 @@ export class NotificationsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   list(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Query() q: ListNotificationsDto,
   ) {
     return this.service.list(u.id, q);
@@ -75,7 +76,7 @@ export class NotificationsController {
   })
   @ApiWrappedResponse(UnreadCountResponseDto)
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async unread(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  async unread(@CurrentUser() u: AuthUser) {
     return { count: await this.service.unreadCount(u.id) };
   }
 
@@ -92,7 +93,7 @@ export class NotificationsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   subscribe(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Body() dto: SubscribeDto,
     @Headers('user-agent') ua?: string,
   ) {
@@ -112,7 +113,7 @@ export class NotificationsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   unsubscribe(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Body() dto: UnsubscribeDto,
   ) {
     return this.service.unsubscribe(u.id, dto.endpoint);
@@ -128,7 +129,7 @@ export class NotificationsController {
   })
   @ApiResponse({ status: 204, description: 'All notifications marked as read' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  readAll(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  readAll(@CurrentUser() u: AuthUser) {
     return this.service.markAllRead(u.id);
   }
 
@@ -142,7 +143,7 @@ export class NotificationsController {
   })
   @ApiResponse({ status: 204, description: 'Read notifications deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  clearRead(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  clearRead(@CurrentUser() u: AuthUser) {
     return this.service.clearRead(u.id);
   }
 
@@ -156,7 +157,7 @@ export class NotificationsController {
   })
   @ApiResponse({ status: 204, description: 'All notifications deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  clearAll(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  clearAll(@CurrentUser() u: AuthUser) {
     return this.service.clearAll(u.id);
   }
 
@@ -177,7 +178,7 @@ export class NotificationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Notification not found' })
   read(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.markRead(u.id, id);
@@ -200,7 +201,7 @@ export class NotificationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Notification not found' })
   remove(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.remove(u.id, id);

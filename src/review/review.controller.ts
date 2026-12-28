@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import {
   ApiPaginatedResponse,
   ApiWrappedResponse,
@@ -56,7 +57,7 @@ export class ReviewController {
   @ApiResponse({ status: 409, description: 'You already reviewed this product' })
   create(
     @Param('productId', ParseUUIDPipe) productId: string,
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: CreateReviewDto,
   ) {
     return this.reviewService.create(productId, user, dto);
@@ -106,7 +107,7 @@ export class ReviewController {
   @ApiResponse({ status: 404, description: 'Review {id} not found' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: UpdateReviewDto,
   ) {
     return this.reviewService.update(id, user, dto);
@@ -129,7 +130,7 @@ export class ReviewController {
   @ApiResponse({ status: 404, description: 'Review {id} not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
   ) {
     return this.reviewService.remove(id, user);
   }

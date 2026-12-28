@@ -16,13 +16,7 @@ import { ListNotificationsDto } from './dto/list-notifications.dto.js';
 import { SubscribeDto } from './dto/subscribe.dto.js';
 import { Notification } from './entities/notification.entity.js';
 import { PushSubscription } from './entities/push-subscription.entity.js';
-
-export interface NotifyInput {
-  type: string;
-  title: string;
-  body: string;
-  data?: Record<string, string>;
-}
+import type { NotifyInput } from './interfaces/notification.interface.js';
 
 @Injectable()
 export class NotificationsService {

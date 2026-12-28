@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { EventsService } from './events.service.js';
 
@@ -27,7 +28,7 @@ export class EventsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   track(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: CreateEventDto,
   ) {
     return this.eventsService.track(user.id, dto);
