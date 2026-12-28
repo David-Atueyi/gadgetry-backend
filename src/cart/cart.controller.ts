@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { ApiWrappedResponse } from '../utils/swagger-response.decorator.js';
 import { CartService } from './cart.service.js';
 import { AddCartItemDto } from './dto/add-cart.dto.js';
@@ -39,7 +40,7 @@ export class CartController {
   })
   @ApiWrappedResponse(CartResponseDto)
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  get(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  get(@CurrentUser() u: AuthUser) {
     return this.cart.get(u.id);
   }
 
@@ -54,7 +55,7 @@ export class CartController {
   @ApiResponse({ status: 403, description: 'You cannot buy your own product' })
   @ApiResponse({ status: 404, description: 'Product not found' })
   @ApiResponse({ status: 409, description: 'Out of stock' })
-  add(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: AddCartItemDto) {
+  add(@CurrentUser() u: AuthUser, @Body() dto: AddCartItemDto) {
     return this.cart.add(u, dto);
   }
 
@@ -69,7 +70,7 @@ export class CartController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Not Found' })
   update(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCartItemDto,
   ) {
@@ -86,7 +87,7 @@ export class CartController {
   @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   remove(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.cart.remove(u, id);
@@ -100,7 +101,7 @@ export class CartController {
   @ApiWrappedResponse(CartResponseDto, { status: 201 })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  merge(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: MergeCartDto) {
+  merge(@CurrentUser() u: AuthUser, @Body() dto: MergeCartDto) {
     return this.cart.merge(u, dto);
   }
 }

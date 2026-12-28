@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
 import * as jwtAuthGuard from "../auth/guard/jwt-auth.guard.js";
 import { AddressesService } from "./addresses.service.js";
@@ -22,7 +23,7 @@ export class AddressesController {
   })
   @ApiWrappedResponse(AddressResponseDto, { isArray: true })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  list(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  list(@CurrentUser() u: AuthUser) {
     return this.service.list(u.id);
   }
 
@@ -35,7 +36,7 @@ export class AddressesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 409, description: 'You can save up to 5 addresses' })
-  create(@CurrentUser() u: jwtAuthGuard.AuthUser, @Body() dto: CreateAddressDto) {
+  create(@CurrentUser() u: AuthUser, @Body() dto: CreateAddressDto) {
     return this.service.create(u.id, dto);
   }
 
@@ -50,7 +51,7 @@ export class AddressesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Address not found' })
   update(
-    @CurrentUser() u: jwtAuthGuard.AuthUser,
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAddressDto,
   ) {
@@ -68,7 +69,7 @@ export class AddressesController {
   @ApiResponse({ status: 400, description: 'Validation failed (uuid is expected)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Address not found' })
-  remove(@CurrentUser() u: jwtAuthGuard.AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  remove(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.remove(u.id, id);
   }
 }

@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { Roles, RolesGuard } from '../auth/guard/roles.guard.js';
 import {
   ApiPaginatedResponse,
@@ -55,7 +56,7 @@ export class ProductsController {
   @ApiResponse({ status: 403, description: 'Forbidden resource' })
   @ApiResponse({ status: 404, description: 'Category {categoryId} not found' })
   create(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: CreateProductDto,
   ) {
     return this.productsService.create(user.id, dto);
@@ -143,7 +144,7 @@ export class ProductsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   recommended(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Query('limit', new ParseIntPipe({ optional: true })) limit = 12,
   ) {
     return this.productsService.recommendFor(
@@ -165,7 +166,7 @@ export class ProductsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden resource' })
   mine(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Query() query: FindProductsDto,
   ) {
     return this.productsService.findAll(query, user.id);
@@ -200,7 +201,7 @@ export class ProductsController {
   @ApiResponse({ status: 404, description: 'Product {id} not found or Category {categoryId} not found' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: UpdateProductDto,
   ) {
     return this.productsService.update(id, dto, user);
@@ -223,7 +224,7 @@ export class ProductsController {
   @ApiResponse({ status: 404, description: 'Product {id} not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
   ) {
     return this.productsService.remove(id, user);
   }

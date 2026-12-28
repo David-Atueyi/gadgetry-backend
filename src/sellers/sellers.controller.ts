@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import * as jwtAuthGuard from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { Roles, RolesGuard } from '../auth/guard/roles.guard.js';
 import {
   ApiPaginatedResponse,
@@ -87,7 +88,7 @@ export class SellersController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden resource' })
   @ApiResponse({ status: 404, description: 'No store profile' })
-  me(@CurrentUser() user: jwtAuthGuard.AuthUser) {
+  me(@CurrentUser() user: AuthUser) {
     return this.sellers.getMine(user);
   }
 
@@ -105,7 +106,7 @@ export class SellersController {
   @ApiResponse({ status: 403, description: 'Store not approved' })
   @ApiResponse({ status: 404, description: 'No store profile' })
   updateMe(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: UpdateSellerDto,
   ) {
     return this.sellers.updateMine(user, dto);
@@ -126,7 +127,7 @@ export class SellersController {
     description: 'Already a seller or Application already pending',
   })
   apply(
-    @CurrentUser() user: jwtAuthGuard.AuthUser,
+    @CurrentUser() user: AuthUser,
     @Body() dto: ApplySellerDto,
   ) {
     return this.sellers.apply(user, dto);

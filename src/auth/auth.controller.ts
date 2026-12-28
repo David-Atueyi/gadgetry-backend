@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import type { AuthUser } from './interfaces/auth-user.interface.js';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -76,7 +77,7 @@ export class AuthController {
   @ApiWrappedResponse(AuthUserResponseDto)
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Not Found' })
-  async me(@CurrentUser() u: jwtAuthGuard.AuthUser) {
+  async me(@CurrentUser() u: AuthUser) {
     const user = await this.auth.findById(u.id);
     if (!user) throw new NotFoundException();
     return user;

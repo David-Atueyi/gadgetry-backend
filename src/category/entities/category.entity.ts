@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { Product } from '../../products/entities/product.entity.js';
+import type { ReturnType } from '../../returns/enums/return.enum.js';
 
 @Entity()
 @Unique(['name', 'parent'])
@@ -34,4 +35,10 @@ export class Category {
 
   @OneToMany(() => Product, (p) => p.category)
   products: Relation<Product[]>;
+
+  @Column({ type: 'varchar', nullable: true })
+  returnType: ReturnType | null;
+
+  @Column({ type: 'int', nullable: true })
+  returnWindowDays: number | null;
 }

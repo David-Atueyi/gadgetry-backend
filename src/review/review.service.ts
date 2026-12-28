@@ -11,7 +11,7 @@ import { Product } from '../products/entities/product.entity.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 import { UpdateReviewDto } from './dto/update-review.dto.js';
 import { Review } from './entities/review.entity.js';
-import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()

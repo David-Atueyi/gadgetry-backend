@@ -9,7 +9,8 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { FindProductsDto } from './dto/find-products.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
-import { AuthUser } from '../auth/guard/jwt-auth.guard.js';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface.js';
+import { ReturnPolicyService } from '../returns/return-policy.service.js';
 
 const CURRENT_PRICE = 'p.price * (1 - p."discountPercent" / 100)';
 
@@ -21,23 +22,25 @@ export class ProductsService {
     @InjectRepository(ProductEvent)
     private readonly events: Repository<ProductEvent>,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    private readonly returnPolicy: ReturnPolicyService,
   ) {}
 
   async create(sellerId: string, dto: CreateProductDto): Promise<Product> {
     const { categoryId, ...rest } = dto;
-    const category = await this.category.findOne({ where: { id: categoryId } });
+    const category = await this.category.findOne({ where: { id: categoryId }, relations: { parent: true } });
     if (!category)
       throw new NotFoundException(`Category ${categoryId} not found`);
 
-    return this.product.save(
-      this.product.create({ ...rest, category, sellerId }),
-    );
+    const entity = this.product.create({ ...rest, category, sellerId });
+    this.attachReturnPolicy(entity);
+    return this.product.save(entity);
   }
 
   async findAll(q: FindProductsDto, sellerId?: string) {
     const qb = this.product
       .createQueryBuilder('p')
-      .leftJoinAndSelect('p.category', 'category');
+      .leftJoinAndSelect('p.category', 'category')
+      .leftJoinAndSelect('category.parent', 'categoryParent');
     if (sellerId) qb.andWhere('p."sellerId" = :sellerId', { sellerId });
 
     // search
@@ -100,6 +103,8 @@ export class ProductsService {
       .limit(q.limit)
       .getManyAndCount();
 
+    data.forEach((p) => this.attachReturnPolicy(p));
+
     return {
       data,
       total,
@@ -112,21 +117,23 @@ export class ProductsService {
   async findOne(id: string): Promise<Product> {
     const product = await this.product.findOne({
       where: { id },
-      relations: { category: true },
+      relations: { category: { parent: true } },
     });
     if (!product) throw new NotFoundException(`Product ${id} not found`);
+    this.attachReturnPolicy(product);
     return product;
   }
 
   async update(id: string, dto: UpdateProductDto, user: AuthUser) {
     const { categoryId, ...rest } = dto;
-    const product = await this.product.findOne({ where: { id } });
+    const product = await this.product.findOne({ where: { id }, relations: { category: { parent: true } } });
     if (!product) throw new NotFoundException(`Product ${id} not found`);
     this.assertCanModify(product, user);
 
     if (categoryId) {
       const category = await this.category.findOne({
         where: { id: categoryId },
+        relations: { parent: true },
       });
       if (!category)
         throw new NotFoundException(`Category ${categoryId} not found`);
@@ -134,6 +141,7 @@ export class ProductsService {
     }
 
     Object.assign(product, rest);
+    this.attachReturnPolicy(product);
     return this.product.save(product);
   }
 
@@ -174,15 +182,15 @@ export class ProductsService {
     return this.product.find({
       where: { stock: MoreThan(0) },
       order: { rating: 'DESC', reviewCount: 'DESC' },
-      relations: { category: true },
+      relations: { category: { parent: true } },
       take: limit,
-    });
+    }).then((items) => items.map((p) => this.attachReturnPolicy(p)));
   }
 
   async findTrending(limit = 12, categoryId?: string): Promise<Product[]> {
     const key = `trending:${categoryId ?? 'all'}:${limit}`;
     const cached = await this.cache.get<Product[]>(key);
-    if (cached) return cached;
+    if (cached) return cached.map((p) => this.attachReturnPolicy(p));
 
     const now = Date.now();
     const since7d = new Date(now - 7 * 24 * 60 * 60 * 1000);
@@ -219,12 +227,13 @@ export class ProductsService {
       const ids = rows.map((r) => r.productId);
       const products = await this.product.find({
         where: { id: In(ids) },
-        relations: { category: true },
+        relations: { category: { parent: true } },
       });
       const order = new Map(ids.map((id, i) => [id, i]));
       result = products.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
     }
 
+    result = result.map((p) => this.attachReturnPolicy(p));
     await this.cache.set(key, result, 10 * 60 * 1000);
     return result;
   }
@@ -232,13 +241,13 @@ export class ProductsService {
   async recommendFor(userId: string, limit = 12): Promise<Product[]> {
     const events = await this.events.find({
       where: { userId },
-      relations: { product: { category: true } },
+      relations: { product: { category: { parent: true } } },
       order: { createdAt: 'DESC' },
       take: 50,
     });
     if (!events.length) return this.findPopular(limit);
 
-    const weight = { view: 1, cart: 3, purchase: 5 };
+    const weight = { view: 1, cart: 3, purchase: 5 } as const;
     const cats = new Map<string, number>();
     const brands = new Map<string, number>();
 
@@ -258,45 +267,66 @@ export class ProductsService {
         .map(([k]) => k);
 
     const seen = [...new Set(events.map((e) => e.product.id))];
+    const topCats = top(cats);
+    const topBrands = top(brands);
 
-    const results = await this.product
+    const scored = await this.product
       .createQueryBuilder('p')
       .leftJoinAndSelect('p.category', 'category')
-      .where('p.stock > 0')
-      .andWhere('p.id NOT IN (:...seen)', { seen })
+      .leftJoinAndSelect('category.parent', 'categoryParent')
+      .where('p.id NOT IN (:...seen)', { seen })
+      .andWhere('p.stock > 0')
       .andWhere(
-        new Brackets((w) => {
-          w.where('p."categoryId" IN (:...cats)', { cats: top(cats) });
-          if (brands.size) {
-            w.orWhere('p.brand IN (:...brands)', { brands: top(brands) });
-          }
+        new Brackets((q) => {
+          if (topCats.length) q.where('p."categoryId" IN (:...topCats)', { topCats });
+          if (topBrands.length)
+            q[topCats.length ? 'orWhere' : 'where']('p.brand IN (:...topBrands)', { topBrands });
         }),
       )
-      .orderBy('p.rating', 'DESC')
-      .addOrderBy('p.id', 'ASC')
-      .limit(limit)
+      .addSelect(
+        `(CASE WHEN p."categoryId" IN (:...catIds) THEN 2 ELSE 0 END) + (CASE WHEN p.brand IN (:...brandIds) THEN 1 ELSE 0 END)`,
+        'score',
+      )
+      .setParameters({
+        catIds: topCats.length ? topCats : ['__none__'],
+        brandIds: topBrands.length ? topBrands : ['__none__'],
+      })
+      .orderBy('score', 'DESC')
+      .addOrderBy('p.rating', 'DESC')
+      .addOrderBy('p."reviewCount"', 'DESC')
+      .take(limit)
       .getMany();
 
-    if (results.length >= limit) return results;
-
-    const filler = await this.findPopular(limit * 2);
-    const have = new Set([...results.map((p) => p.id), ...seen]);
-    return [...results, ...filler.filter((p) => !have.has(p.id))].slice(
-      0,
-      limit,
-    );
+    const result = scored.length ? scored : await this.findPopular(limit);
+    return result.map((p) => this.attachReturnPolicy(p));
   }
 
-  private async categoryIds(id: string): Promise<string[]> {
-    const children = await this.category.find({
-      where: { parent: { id } },
-      select: { id: true },
-    });
-    return [id, ...children.map((c) => c.id)];
+  async getCategoryAncestry(categoryId: string): Promise<Category | null> {
+    return this.category.findOne({ where: { id: categoryId }, relations: { parent: { parent: true } } });
+  }
+
+  private attachReturnPolicy(product: Product) {
+    (product as any).returnPolicy = this.returnPolicy.resolve(product as any);
+    return product;
+  }
+
+  private async categoryIds(categoryId: string): Promise<string[]> {
+    const rows: { id: string }[] = await this.category.query(
+      `WITH RECURSIVE tree AS (
+        SELECT id FROM category WHERE id = $1
+        UNION ALL
+        SELECT c.id FROM category c JOIN tree t ON c."parentId" = t.id
+      ) SELECT id FROM tree`,
+      [categoryId],
+    );
+    const ids = rows.map((r) => r.id);
+    return ids.length ? ids : [categoryId];
   }
 
   private assertCanModify(product: Product, user: AuthUser) {
-    if (user.role !== 'admin' && product.sellerId !== user.id)
-      throw new ForbiddenException();
+    if (user.role === 'admin') return;
+    if (product.sellerId !== user.id) {
+      throw new ForbiddenException('You can only modify your own products');
+    }
   }
 }

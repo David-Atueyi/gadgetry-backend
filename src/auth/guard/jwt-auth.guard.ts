@@ -5,12 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Role } from '../../users/entities/user.entity.js';
-
-export interface AuthUser {
-  id: string;
-  role: Role;
-}
+import type { AuthUser } from '../interfaces/auth-user.interface.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {

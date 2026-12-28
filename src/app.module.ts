@@ -13,6 +13,12 @@ import { CartModule } from './cart/cart.module.js';
 import { AddressesModule } from './addresses/addresses.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
+import { OrdersModule } from './orders/orders.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { ShipmentsModule } from './shipments/shipments.module.js';
+import { LedgerModule } from './ledger/ledger.module.js';
+import { ReturnsModule } from './returns/returns.module.js';
+import { PayoutsModule } from './payouts/payouts.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -44,6 +50,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CartModule,
     AddressesModule,
     NotificationsModule,
+    OrdersModule,
+    PaymentsModule,
+    ShipmentsModule,
+    LedgerModule,
+    ReturnsModule,
+    PayoutsModule,
   ],
   controllers: [],
   providers: [],

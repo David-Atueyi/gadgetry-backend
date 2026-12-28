@@ -42,6 +42,12 @@ export class Address {
   @Column({ default: false }) 
   isDefault: boolean;
 
+  @Column({ type: 'int', nullable: true }) 
+  addressCode: number | null;
+
+  @Column({ type: 'varchar', nullable: true }) 
+  formattedAddress: string | null;
+
   @CreateDateColumn() 
   createdAt: Date;
 

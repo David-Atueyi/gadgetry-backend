@@ -50,6 +50,35 @@ export class SellerApplication {
   @Column({ type: 'int', default: 0 })
   totalSales: number;
 
+  @Column({ type: 'int', nullable: true })
+  addressCode: number | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  formattedAddress: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  addressCountryCode: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  addressCity: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  addressState: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  addressPostalCode: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  bachsAccountId: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  payoutsCapabilityStatus: string | null;
+
+  /** bachs.md §6: platform_transfers capability must be active to release escrow. */
+  @Column({ type: 'varchar', nullable: true })
+  transfersCapabilityStatus: string | null;
+
+
   @Column({ type: 'double precision', nullable: true })
   latitude: number | null;
 
