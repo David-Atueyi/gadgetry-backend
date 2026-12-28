@@ -21,8 +21,32 @@ export class ShipbubbleSimulatorController {
     description: 'Disabled in production. Calls POST /shipping/labels/webhooks/{order_id} on the configured ShipBubble base URL with the configured API key. ShipBubble posts to the Test Webhook URL configured in the ShipBubble dashboard; normal webhook signature verification and processing are not bypassed.',
   })
   @ApiParam({ name: 'orderId', type: 'string', description: 'ShipBubble shipment order ID (SB-...)' })
-  @ApiResponse({ status: 200, description: 'Simulator request sent' })
-  @ApiResponse({ status: 403, description: 'Non-admin or production environment' })
+  @ApiResponse({
+    status: 200,
+    description: 'Simulator request sent',
+    schema: {
+      type: 'object',
+      properties: {
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Successful' },
+        data: {
+          type: 'object',
+          properties: {
+            received: { type: 'boolean', example: true },
+            orderId: { type: 'string' },
+            statusCode: { type: 'string', enum: [...SIMULATOR_STATUSES] },
+            providerResponse: { type: 'object', additionalProperties: true, nullable: true },
+          },
+          required: ['received', 'orderId', 'statusCode'],
+        },
+      },
+      required: ['statusCode', 'message', 'data'],
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Validation failed (invalid status_code/body)' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden (admin only) or simulator disabled in production' })
+  @ApiResponse({ status: 500, description: 'Upstream ShipBubble simulator request failed' })
   simulate(
     @CurrentUser() user: AuthUser,
     @Param('orderId') orderId: string,
